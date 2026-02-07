@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { put, list, del } = require('@vercel/blob');
+const basicAuth = require('express-basic-auth');
 require('dotenv').config();
 
 const app = express();
@@ -12,6 +13,13 @@ const port = process.env.PORT || 3000;
 const STORAGE_MODE = process.env.BLOB_READ_WRITE_TOKEN ? 'blob' : 'local';
 
 console.log(`Running in ${STORAGE_MODE} storage mode.`);
+
+// Configure basic authentication for the upload functionality
+const auth = basicAuth({
+    users: { 'admin': 'mmm@711' },
+    challenge: true,
+    realm: 'Secure Upload Area',
+});
 
 // Configure multer
 let upload;
@@ -87,7 +95,7 @@ async function getFiles() {
     }
 }
 
-// Endpoint to list HTML files
+// Endpoint to list HTML files (Public)
 app.get('/api/files', async (req, res) => {
     try {
         const files = await getFiles();
@@ -97,8 +105,13 @@ app.get('/api/files', async (req, res) => {
     }
 });
 
-// Endpoint to handle file upload
-app.post('/upload', upload.single('htmlFile'), async (req, res) => {
+// Protected upload page
+app.get('/upload.html', auth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'upload.html'));
+});
+
+// Protected upload API endpoint
+app.post('/upload', auth, upload.single('htmlFile'), async (req, res) => {
     if (!req.file) {
         return res.status(400).send('No file uploaded.');
     }
